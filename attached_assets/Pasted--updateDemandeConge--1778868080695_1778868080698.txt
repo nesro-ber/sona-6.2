@@ -1,0 +1,310 @@
+// =========================================================
+// 🟢 updateDemandeConge
+// =========================================================
+private function updateDemandeConge(Request $request, $demande)
+{
+    // =====================================================
+    // 🔥 VALIDATION GLOBALE
+    // =====================================================
+    $request->validate([
+
+        'statut_demande'
+            => 'required|in:en_attente,approuvee,refusee',
+
+        // 🔥 معلومات الكونجي
+        'date_debut'
+            => 'nullable|date',
+
+        'date_fin'
+            => 'nullable|date',
+
+        'type_conge'
+            => 'nullable|string',
+
+        'commentaire_traitement'
+            => 'nullable|string'
+    ]);
+
+    // =====================================================
+    // 🟢 CASE 1:
+    // الطلب عند RESPONSABLE
+    // =====================================================
+    if ($demande->current_step === 'a_responsable') {
+
+        // =================================================
+        // ❌ رفض من المسؤول
+        // =================================================
+        if ($request->statut_demande === 'refusee') {
+
+            $demande->update([
+
+                'statut_demande'
+                    => 'refusee',
+
+                'decision_responsable'
+                    => 'refusee',
+
+                'current_step'
+                    => 'refusee',
+
+                'traite_par_id'
+                    => auth()->id(),
+
+                'commentaire_traitement'
+                    => $request->commentaire_traitement
+            ]);
+
+            // 🔔 Notification → agent
+            Notification::create([
+
+                'user_id'
+                    => $demande->user_id,
+
+                'message'
+                    => 'Votre demande de congé a été refusée par le responsable',
+
+                'type'
+                    => 'conge_refus_responsable',
+
+                'related_id'
+                    => $demande->id,
+
+                'is_read'
+                    => false,
+
+                'date_notification'
+                    => now()
+            ]);
+        }
+
+        // =================================================
+        // ✔ قبول → تحويل إلى RH
+        // =================================================
+        else {
+
+            $demande->update([
+
+                'decision_responsable'
+                    => 'validee',
+
+                'current_step'
+                    => 'a_rh',
+
+                'traite_par_id'
+                    => auth()->id()
+            ]);
+
+            // 🔔 Notification → RH
+            Notification::create([
+
+                'user_id'
+                    => 2, // ⚠️ مؤقت
+
+                'message'
+                    => 'Nouvelle demande de congé à traiter',
+
+                'type'
+                    => 'conge_a_traiter_rh',
+
+                'related_id'
+                    => $demande->id,
+
+                'is_read'
+                    => false,
+
+                'date_notification'
+                    => now()
+            ]);
+        }
+    }
+
+    // =====================================================
+    // 🔵 CASE 2:
+    // الطلب عند RH
+    // =====================================================
+    else if ($demande->current_step === 'a_rh') {
+
+        // =================================================
+        // 🔥 VALIDATION RH
+        // =================================================
+        $request->validate([
+
+            'date_debut'
+                => 'required|date',
+
+            'date_fin'
+                => 'required|date',
+
+            'type_conge'
+                => 'required|in:annuel,maladie,exceptionnel,sans_solde,maternite,recuperation'
+        ]);
+
+        // =================================================
+        // 🔥 CREATE CONGE
+        // =================================================
+        $conge = Conge::create([
+
+            'user_id'
+                => $demande->user_id,
+
+            'demande_id'
+                => $demande->id,
+
+            'date_debut'
+                => $request->date_debut,
+
+            'date_fin'
+                => $request->date_fin,
+
+            'type_conge'
+                => $request->type_conge,
+
+            'commentaire'
+                => $request->commentaire_traitement,
+
+            'fichier'
+                => null
+        ]);
+
+        // =================================================
+        // 🔥 USER
+        // =================================================
+        $user = User::with([
+            'fonction',
+            'structure'
+        ])->findOrFail($demande->user_id);
+
+        // =================================================
+        // 🔥 TOKEN UNIQUE
+        // =================================================
+        $token = Str::uuid();
+
+        // =================================================
+        // 🔥 VERIFY URL
+        // =================================================
+        $url = url('/api/verify/'.$token);
+
+        // =================================================
+        // 🔥 QR CODE
+        // =================================================
+        $renderer = new ImageRenderer(
+            new RendererStyle(170),
+            new SvgImageBackEnd()
+        );
+
+        $writer = new Writer($renderer);
+
+        $qr = base64_encode(
+            $writer->writeString($url)
+        );
+
+        // =================================================
+        // 🔥 GENERATE PDF
+        // =================================================
+        $pdf = Pdf::loadView('pdf.pv_conge', [
+
+            'user'
+                => $user,
+
+            'conge'
+                => $conge,
+
+            'qr'
+                => $qr
+        ]);
+
+        // =================================================
+        // 🔥 PDF PATH
+        // =================================================
+        $pdfPath =
+            'documents_officiels/'
+            .$token
+            .'.pdf';
+
+        // =================================================
+        // 🔥 SAVE PDF STORAGE
+        // =================================================
+        Storage::disk('public')->put(
+            $pdfPath,
+            $pdf->output()
+        );
+
+        // =================================================
+        // 🔥 SAVE DOCUMENT OFFICIEL
+        // =================================================
+        DocumentOfficiel::create([
+
+            'type'
+                => 'pv_conge',
+
+            'user_id'
+                => $user->id,
+
+            'demande_id'
+                => $demande->id,
+
+            'fichier_pdf'
+                => $pdfPath,
+
+            'verification_token'
+                => $token
+        ]);
+
+        // =================================================
+        // ✔ FIN DEMANDE
+        // =================================================
+        $demande->update([
+
+            'statut_demande'
+                => 'approuvee',
+
+            'decision_rh'
+                => 'traitee',
+
+            'current_step'
+                => 'terminee',
+
+            'traite_par_id'
+                => auth()->id(),
+
+            'commentaire_traitement'
+                => $request->commentaire_traitement
+        ]);
+
+        // =================================================
+        // 🔔 NOTIFICATION AGENT
+        // =================================================
+        Notification::create([
+
+            'user_id'
+                => $demande->user_id,
+
+            'message'
+                => 'Votre congé est prêt',
+
+            'type'
+                => 'conge_termine',
+
+            'related_id'
+                => $demande->id,
+
+            'is_read'
+                => false,
+
+            'date_notification'
+                => now()
+        ]);
+    }
+
+    // =====================================================
+    // 📤 RESPONSE
+    // =====================================================
+    return response()->json([
+
+        'message'
+            => 'conge updated',
+
+        'data'
+            => $demande
+    ]);
+}

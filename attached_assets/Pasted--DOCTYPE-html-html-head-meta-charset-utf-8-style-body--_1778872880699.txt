@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <meta charset="utf-8">
+
+    <style>
+
+        body {
+
+            font-family: DejaVu Sans, sans-serif;
+
+            margin: 40px;
+
+            color: #333;
+        }
+
+        .logo {
+
+            width: 120px;
+        }
+
+        .header {
+
+            text-align: center;
+
+            margin-bottom: 15px;
+        }
+
+        .title {
+
+            text-align: center;
+
+            color: #f58220;
+
+            font-size: 24px;
+
+            font-weight: bold;
+
+            margin-top: 20px;
+
+            margin-bottom: 30px;
+
+            border-bottom: 2px solid #f58220;
+
+            padding-bottom: 10px;
+        }
+
+        .employee-info {
+
+            margin-bottom: 25px;
+
+            line-height: 26px;
+        }
+
+        .label {
+
+            color: #f58220;
+
+            font-weight: bold;
+
+            width: 180px;
+
+            display: inline-block;
+        }
+
+        table {
+
+            width: 100%;
+
+            border-collapse: collapse;
+
+            margin-top: 15px;
+        }
+
+        table th {
+
+            background: #f58220;
+
+            color: white;
+
+            padding: 10px;
+
+            border: 1px solid #ddd;
+        }
+
+        table td {
+
+            padding: 10px;
+
+            border: 1px solid #ddd;
+        }
+
+        .total {
+
+            font-weight: bold;
+
+            background: #f5f5f5;
+        }
+
+        .footer {
+
+            margin-top: 40px;
+
+            text-align: right;
+
+            line-height: 22px;
+        }
+
+        .watermark {
+
+            position: fixed;
+
+            top: 35%;
+
+            left: 15%;
+
+            opacity: 0.06;
+
+            transform: rotate(-30deg);
+
+            font-size: 90px;
+
+            color: #f58220;
+        }
+
+        .qr {
+
+            position: fixed;
+
+            bottom: 20px;
+
+            left: 20px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="watermark">
+        SONATRACH
+    </div>
+
+    <img
+        src="{{ public_path('images/sonatrach.png') }}"
+        class="logo"
+    >
+
+    <div class="header">
+
+        <p>
+            SOCIÉTÉ NATIONALE
+            POUR LA RECHERCHE,
+            LA PRODUCTION,
+            LE TRANSPORT,
+            LA TRANSFORMATION
+            ET LA COMMERCIALISATION
+            DES HYDROCARBURES
+        </p>
+
+    </div>
+
+    <div class="title">
+
+        RELEVÉ D’ÉMOLUMENTS
+
+    </div>
+
+    <div class="employee-info">
+
+        <p>
+
+            <span class="label">
+                Nom et prénom :
+            </span>
+
+            {{ $user->nom }}
+            {{ $user->prenom }}
+
+        </p>
+
+        <p>
+
+            <span class="label">
+                Fonction :
+            </span>
+
+             {{ $user->fonction->designation ?? '-' }}
+
+        </p>
+
+        <p>
+
+            <span class="label">
+                Structure :
+            </span>
+
+          {{ $user->structure->designation ?? '-' }}
+
+        </p>
+
+        <p>
+
+            <span class="label">
+                Période :
+            </span>
+
+            {{ $releveData['mois'] }}
+            /
+            {{ $releveData['annee'] }}
+
+        </p>
+
+    </div>
+
+    <table>
+
+        <thead>
+
+            <tr>
+
+                <th>
+                    Désignation
+                </th>
+
+                <th>
+                    Montant (DA)
+                </th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            <tr>
+
+                <td>
+                    Salaire de base
+                </td>
+
+                <td>
+                    {{ $releveData['salaire_base'] }}
+                </td>
+
+            </tr>
+
+            <tr>
+
+                <td>
+                    Primes
+                </td>
+
+                <td>
+                    {{ $releveData['primes'] }}
+                </td>
+
+            </tr>
+
+            <tr>
+
+                <td>
+                    Indemnités
+                </td>
+
+                <td>
+                    {{ $releveData['indemnites'] }}
+                </td>
+
+            </tr>
+
+            <tr class="total">
+
+                <td>
+                    Net à payer
+                </td>
+
+                <td>
+
+                    {{ $releveData['net_a_payer'] }}
+
+                </td>
+
+            </tr>
+
+        </tbody>
+
+    </table>
+
+    <div class="footer">
+
+        <p>
+
+            Alger,
+            le {{ now()->format('d/m/Y') }}
+
+        </p>
+
+        <br>
+
+        <p>
+
+       Direction gestion du personnel
+
+        </p>
+
+    </div>
+
+    <div class="qr">
+
+        <img
+            src="data:image/svg+xml;base64,{{ $qr }}"
+            width="110"
+        >
+
+    </div>
+
+</body>
+</html>

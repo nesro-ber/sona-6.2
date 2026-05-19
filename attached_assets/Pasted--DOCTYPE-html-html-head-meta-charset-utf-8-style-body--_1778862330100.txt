@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <meta charset="utf-8">
+
+    <style>
+
+        body {
+
+            font-family: DejaVu Sans, sans-serif;
+
+            color: #333;
+
+            margin: 40px;
+        }
+
+        .logo {
+
+            width: 120px;
+        }
+
+        .header {
+
+            text-align: center;
+
+            margin-bottom: 20px;
+        }
+
+        .title {
+
+            text-align: center;
+
+            color: #f58220;
+
+            font-size: 24px;
+
+            font-weight: bold;
+
+            margin-top: 25px;
+
+            margin-bottom: 30px;
+
+            border-bottom: 2px solid #f58220;
+
+            padding-bottom: 10px;
+        }
+
+        .content {
+
+            font-size: 15px;
+
+            line-height: 28px;
+        }
+
+        .label {
+
+            color: #f58220;
+
+            font-weight: bold;
+
+            width: 220px;
+
+            display: inline-block;
+        }
+
+        .footer {
+
+            margin-top: 45px;
+
+            text-align: right;
+
+            line-height: 22px;
+        }
+
+        .watermark {
+
+            position: fixed;
+
+            top: 35%;
+
+            left: 15%;
+
+            opacity: 0.06;
+
+            transform: rotate(-30deg);
+
+            font-size: 90px;
+
+            color: #f58220;
+        }
+
+        .qr {
+
+            position: fixed;
+
+            bottom: 20px;
+
+            left: 20px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="watermark">
+        SONATRACH
+    </div>
+
+    <img
+        src="{{ public_path('images/sonatrach.png') }}"
+        class="logo"
+    >
+
+    <div class="header">
+
+        <p>
+            SOCIÉTÉ NATIONALE
+            POUR LA RECHERCHE,
+            LA PRODUCTION,
+            LE TRANSPORT,
+            LA TRANSFORMATION
+            ET LA COMMERCIALISATION
+            DES HYDROCARBURES
+        </p>
+
+    </div>
+
+    <div class="title">
+
+        ATTESTATION DE TRAVAIL
+
+    </div>
+
+    <div class="content">
+
+        <p>
+
+            Nous soussignés SONATRACH,
+            attestons par la présente que :
+
+        </p>
+
+        <br>
+
+        <p>
+
+            <span class="label">
+                Nom et prénom :
+            </span>
+
+            {{ $user->nom }}
+            {{ $user->prenom }}
+
+        </p>
+
+        <p>
+
+            <span class="label">
+                Fonction :
+            </span>
+
+            {{ $user->fonctions->nom ?? '-' }}
+
+        </p>
+
+        <p>
+
+            <span class="label">
+                Structure :
+            </span>
+
+            {{ $user->structures->nom ?? '-' }}
+
+        </p>
+
+        <p>
+
+            <span class="label">
+                Date d'embauche :
+            </span>
+
+            {{ $user->date_embauche ?? '-' }}
+
+        </p>
+
+        <br>
+
+        <p>
+
+            Cette attestation est délivrée
+            à l’intéressé(e)
+            pour servir et valoir
+            ce que de droit.
+
+        </p>
+
+    </div>
+
+    <div class="footer">
+
+        <p>
+
+            Alger,
+            le {{ now()->format('d/m/Y') }}
+
+        </p>
+
+        <br>
+
+        <p>
+
+            Le Directeur des Ressources Humaines
+
+        </p>
+
+    </div>
+
+    <div class="qr">
+
+        <img
+            src="data:image/svg+xml;base64,{{ $qr }}"
+            width="110"
+        >
+
+    </div>
+
+</body>
+</html>
